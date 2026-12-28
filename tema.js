@@ -2,7 +2,7 @@
 (function () {
 "use strict";
 const CHAVE = "controle-aparencia.v1", HEX = /^#[0-9a-f]{6}$/;
-const PADRAO = { carteira: "#b9a6ff", gastos: "#ffcb45", investir: "#7cc4ff", destaque: "#b9a6ff", fundo: "#0e0a18", degrade: "luz", costura: "", acab: "couro", grupos: {} };
+const PADRAO = { carteira: "#b9a6ff", gastos: "#ffcb45", iguais: false, investir: "#7cc4ff", destaque: "#b9a6ff", fundo: "#0e0a18", degrade: "luz", costura: "", acab: "couro", grupos: {} };
 const GRUPOS = { "g-fixos": "#ffc93c", "g-comida": "#ff5a4a", "g-transporte": "#4a94ff", "g-lazer": "#ff6fd2", "g-saude": "#ff931f", "g-compras": "#9a86ff", "g-outros": "#a094b8" };
 const ACAB = { couro: "Couro", graudo: "Graúdo", tecido: "Tecido", liso: "Liso" };
 const PRONTOS = [
@@ -58,7 +58,7 @@ function legivel(c, fundos) { const ok = (x) => fundos.every((f) => contraste(x,
 
 // ---------- fundo: uma cor só vira todas as superfícies e letras ----------
 const QUEDA = [1, 0.9, 0.66, 0.37, 0.13, 0]; // a luz some devagar, sem borda
-const receita = (id) => { const d = DEGRADES[id], c = d.cores || [E.carteira, E.gastos, E.destaque]; return { base: d.base || E.fundo, luzes: LUZES[d.luz].map((l, i) => [...l, c[i % c.length]]) }; };
+const receita = (id) => { const d = DEGRADES[id], c = d.cores || [E.carteira, E.iguais ? E.destaque : E.gastos, E.destaque]; return { base: d.base || E.fundo, luzes: LUZES[d.luz].map((l, i) => [...l, c[i % c.length]]) }; };
 const pinceis = ({ base, luzes }, f = 1) => [...luzes.map(([x, y, w, a, o, c]) => `radial-gradient(ellipse ${w * 100}% ${a * 100}% at ${x * 100}% ${y * 100}%,${QUEDA.map((q, i) => `${alfa(c, +(o * q * f).toFixed(3))} ${i * 20}%`).join(",")})`), base].join(",");
 // A cor exata do degradê em um ponto da tela: serve para saber se a letra se lê em todos eles.
 function ponto({ base, luzes }, f, x, y) {
@@ -110,6 +110,7 @@ function confere(o) {
  
   // Quem já tinha escolhido uma cor de fundo continua com ela, lisa.
   r.degrade = o.degrade === "" || Object.hasOwn(DEGRADES, o.degrade) ? o.degrade : r.fundo === PADRAO.fundo ? PADRAO.degrade : "";
+  r.iguais = o.iguais === true; // lado Gastos com a mesma cor do lado Saldo
   if (Object.hasOwn(ACAB, o.acab)) r.acab = o.acab; for (const g in GRUPOS) if (HEX.test(o.grupos?.[g]) && o.grupos[g] !== GRUPOS[g]) r.grupos[g] = o.grupos[g]; return r;
 }
 const igual = () => JSON.stringify(E) === JSON.stringify(PADRAO);

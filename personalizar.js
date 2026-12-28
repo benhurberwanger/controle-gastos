@@ -3,10 +3,10 @@
 "use strict";
 const T = window.Tema, A = window.Telas, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], calmo = matchMedia("(prefers-reduced-motion:reduce)"), estreito = matchMedia("(max-width:720px)");
 const B = $("#paleta"), PN = $("#painel"), G = window.Grupos.lista;
-const PARTES = { carteira: "Carteira", costura: "Costura", gastos: "Lado Gastos", investir: "Investimentos", destaque: "Botões e mês", fundo: "Fundo", grupos: "Grupos" };
+const PARTES = { carteira: "Carteira", costura: "Costura", destaque: "Saldo e botões", gastos: "Lado Gastos", investir: "Investimentos", fundo: "Fundo", grupos: "Grupos" };
 let ultimo = "luz", parte = "carteira", grupo = G[0].id, livre = false, H = [0, 0, 0];
 const ic = { fecha: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>', sorteio: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.500l9 10H20M4 17h3.500l2.500-2.800M14 9.800L16.500 7H20M17.500 4.500L20 7l-2.500 2.500M17.500 14.500L20 17l-2.500 2.500"/></svg>' };
-const cor = (p = parte) => { const a = T.atual; return p === "grupos" ? T.grupo(grupo) : p === "costura" ? a.costura || misto(a.carteira) : a[p]; };
+const cor = (p = parte) => { const a = T.atual; return p === "grupos" ? T.grupo(grupo) : p === "costura" ? a.costura || misto(a.carteira) : p === "gastos" && a.iguais ? a.destaque : a[p]; };
 // A costura automática é a cor da carteira clareada, igual ao desenho do couro.
 const misto = (c) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); return "#" + v.map((x) => Math.round(x * 0.3 + 255 * 0.7).toString(16).padStart(2, "0")).join(""); };
 const nomeCor = (c) => { const [h, s, v] = T.paraHsv(c); if (v < 0.16) return "quase preto"; if (s < 0.09) return v > 0.94 ? "branco" : "cinza"; const n = h < 14 || h >= 346 ? "vermelho" : h < 40 ? (v < 0.75 ? "marrom" : "laranja") : h < 68 ? "amarelo" : h < 160 ? "verde" : h < 195 ? "turquesa" : h < 245 ? "azul" : h < 290 ? "roxo" : "rosa"; return n + (v < 0.5 ? " escuro" : s < 0.45 ? " claro" : ""); };
@@ -22,15 +22,15 @@ function monta() {
 function desenha() {
   const a = T.atual, cores = parte === "fundo" ? T.FUNDOS : T.CORES, c = cor(), dentro = cores.includes(c) && !(parte === "costura" && !a.costura);
   $$("[data-parte]", PN).forEach((b) => b.setAttribute("aria-pressed", b.dataset.parte === parte));
-  if (a.degrade) ultimo = a.degrade; const dg = parte === "fundo" && !!a.degrade; if (dg) livre = false; $(".tons", PN).hidden = dg;
-  $("#p-mais").innerHTML = parte === "fundo" ? `<div class="acab dois" role="group" aria-label="Tipo de fundo"><button data-tipo="g" aria-pressed="${dg}">Degradê</button><button data-tipo="" aria-pressed="${!dg}">Cor lisa</button></div>${dg ? `<div class="graus" role="group" aria-label="Degradês">${Object.entries(T.DEGRADES).map(([k, d]) => `<button data-grau="${k}" aria-pressed="${k === a.degrade}" style="--f:${T.amostra(k)}"><i></i><span>${d.nome}</span></button>`).join("")}</div>` : ""}` : parte === "carteira" ? `<div class="acab" role="group" aria-label="Acabamento">${Object.entries(T.ACAB).map(([k, n]) => `<button data-acab="${k}" aria-pressed="${k === a.acab}">${n}</button>`).join("")}</div>` : parte === "grupos" ? `<div class="abas gr" role="group" aria-label="Grupo">${G.map((g) => `<button data-qual="${g.id}" aria-pressed="${g.id === grupo}"><i></i>${g.nome}</button>`).join("")}</div>` : "";
+  if (a.degrade) ultimo = a.degrade; const dg = parte === "fundo" && !!a.degrade; const ig = parte === "gastos" && a.iguais; if (dg || ig) livre = false; $(".tons", PN).hidden = dg || ig;
+  $("#p-mais").innerHTML = parte === "fundo" ? `<div class="acab dois" role="group" aria-label="Tipo de fundo"><button data-tipo="g" aria-pressed="${dg}">Degradê</button><button data-tipo="" aria-pressed="${!dg}">Cor lisa</button></div>${dg ? `<div class="graus" role="group" aria-label="Degradês">${Object.entries(T.DEGRADES).map(([k, d]) => `<button data-grau="${k}" aria-pressed="${k === a.degrade}" style="--f:${T.amostra(k)}"><i></i><span>${d.nome}</span></button>`).join("")}</div>` : ""}` : parte === "gastos" ? `<div class="acab dois" role="group" aria-label="Cor do lado Gastos"><button data-igual="" aria-pressed="${!ig}">Cor própria</button><button data-igual="1" aria-pressed="${ig}">Igual ao Saldo</button></div>${ig ? '<p class="p-nota">Segue a cor de Saldo e botões.</p>' : ""}` : parte === "carteira" ? `<div class="acab" role="group" aria-label="Acabamento">${Object.entries(T.ACAB).map(([k, n]) => `<button data-acab="${k}" aria-pressed="${k === a.acab}">${n}</button>`).join("")}</div>` : parte === "grupos" ? `<div class="abas gr" role="group" aria-label="Grupo">${G.map((g) => `<button data-qual="${g.id}" aria-pressed="${g.id === grupo}"><i></i>${g.nome}</button>`).join("")}</div>` : "";
   $(".tons", PN).innerHTML = `<button class="arcoiris" data-p="livre" aria-expanded="${livre}" aria-label="Qualquer cor"></button>` + (parte === "costura" ? `<button data-auto aria-pressed="${!a.costura}" style="--k:${misto(a.carteira)}" aria-label="Automática"><b>A</b></button>` : "") + cores.map((x) => `<button data-tom="${x}" aria-pressed="${dentro && x === c}" style="--k:${x}" aria-label="${nomeCor(x)}, ${x}"></button>`).join("");
   $(".livre", PN).hidden = !livre; marca(); puxador(true);
 }
 // Atualiza só as bolinhas e o seletor; roda a cada quadro enquanto o dedo arrasta.
 function marca() {
   const a = T.atual; $$("[data-parte]", PN).forEach((b) => { const k = b.dataset.parte; b.firstChild.style.background = k === "grupos" ? `conic-gradient(${G.map((g, i) => `${T.grupo(g.id)} ${i / G.length}turn ${(i + 1) / G.length}turn`).join(",")})` : k === "fundo" && a.degrade ? T.amostra(a.degrade) : cor(k); }); $$("[data-qual]", PN).forEach((b) => { b.firstChild.style.background = T.grupo(b.dataset.qual); });
-  $$("[data-pronto]", PN).forEach((b) => { const p = T.PRONTOS[b.dataset.pronto]; b.setAttribute("aria-pressed", ["carteira", "gastos", "investir", "destaque", "fundo"].every((k) => p[k] === a[k]) && (p.degrade || "") === a.degrade && (p.costura || "") === a.costura); });
+  $$("[data-pronto]", PN).forEach((b) => { const p = T.PRONTOS[b.dataset.pronto]; b.setAttribute("aria-pressed", ["carteira", "gastos", "investir", "destaque", "fundo"].every((k) => p[k] === a[k]) && !a.iguais && (p.degrade || "") === a.degrade && (p.costura || "") === a.costura); });
 }
 function puxador(le) {
   const c = cor(); if (le) { const n = T.paraHsv(c); H = n[1] && n[2] ? n : [H[0], n[1], n[2]]; } const [h, s, v] = H, ar = $(".area", PN);
@@ -47,7 +47,7 @@ const arrasta = (v) => document.documentElement.classList.toggle("arrasta", v);
 // Leva a tela para o lugar onde a mudança aparece.
 function mostra() {
   if (parte === "grupos") A.vai("gastos"); else if (parte === "investir") A.vai("investimentos"); else if (parte !== "fundo" && parte !== "destaque") { A.vai("inicio"); A.vira(parte === "gastos"); } else if (parte === "destaque") { A.vai("inicio"); A.vira(false); }
-  if (estreito.matches) { const e = $(parte === "grupos" ? "#mapa" : parte === "investir" ? "#evo" : parte === "destaque" ? ".atalhos" : "#carteira"); if (e?.offsetWidth) scrollTo({ top: Math.max(0, e.getBoundingClientRect().top + scrollY - 14), behavior: calmo.matches ? "instant" : "smooth" }); }
+  if (estreito.matches) { const e = $(parte === "grupos" ? "#mapa" : parte === "investir" ? "#evo" : parte === "destaque" ? ".atalhos" : parte === "gastos" ? ".lados" : "#carteira"); if (e?.offsetWidth) scrollTo({ top: Math.max(0, e.getBoundingClientRect().top + scrollY - 14), behavior: calmo.matches ? "instant" : "smooth" }); }
 }
 const aberto = () => !PN.hidden;
 function abre() {
@@ -61,7 +61,7 @@ function fecha() {
 // Sorteio: um tom puxa os outros, para a combinação sair sempre combinando.
 function sorteia() {
   const n = (a, b) => a + Math.random() * (b - a), um = (l) => l[Math.floor(Math.random() * l.length)], h = n(0, 360), g = (x) => (h + x + 720) % 360, claro = Math.random() < 0.3;
-  poe({ carteira: T.deHsv(h, n(0.4, 0.9), n(0.6, 1)), gastos: T.deHsv(g(um([120, 150, 180, 210])), n(0.45, 0.85), n(0.85, 1)), investir: T.deHsv(g(um([60, 90, 240, 270])), n(0.4, 0.8), n(0.85, 1)), destaque: T.deHsv(g(um([0, 0, 30, -30, 180])), n(0.4, 0.8), 1), fundo: claro ? T.deHsv(h, n(0.02, 0.08), n(0.96, 1)) : T.deHsv(g(um([0, 0, 20, -20])), n(0.35, 0.65), n(0.05, 0.13)), degrade: Math.random() < 0.65 ? "suas" : "", costura: "", acab: um(Object.keys(T.ACAB)) }); desenha();
+  poe({ carteira: T.deHsv(h, n(0.4, 0.9), n(0.6, 1)), gastos: T.deHsv(g(um([120, 150, 180, 210])), n(0.45, 0.85), n(0.85, 1)), investir: T.deHsv(g(um([60, 90, 240, 270])), n(0.4, 0.8), n(0.85, 1)), destaque: T.deHsv(g(um([0, 0, 30, -30, 180])), n(0.4, 0.8), 1), fundo: claro ? T.deHsv(h, n(0.02, 0.08), n(0.96, 1)) : T.deHsv(g(um([0, 0, 20, -20])), n(0.35, 0.65), n(0.05, 0.13)), degrade: Math.random() < 0.65 ? "suas" : "", iguais: false, costura: "", acab: um(Object.keys(T.ACAB)) }); desenha();
 }
 B.addEventListener("click", abre);
 PN.addEventListener("click", (e) => {
@@ -69,8 +69,9 @@ PN.addEventListener("click", (e) => {
   if (d.p === "fecha") fecha(); else if (d.p === "sorteia") { if (!calmo.matches) b.firstChild.animate([{ rotate: "0deg" }, { rotate: "360deg" }], { duration: 600, easing: "cubic-bezier(.2,.9,.25,1)" }); sorteia(); }
   else if (d.p === "volta") { if (T.igual()) return A.avisa("As cores já são as originais"); const era = T.atual; T.muda({ ...T.PADRAO, grupos: {} }); guarda(); A.pinta("todos"); desenha(); A.avisa("Cores originais de volta", () => { T.muda(era); guarda(); A.pinta("todos"); if (aberto()) desenha(); A.avisa("Desfeito"); }); }
   else if (d.p === "livre") { livre = !livre; b.setAttribute("aria-expanded", livre); $(".livre", PN).hidden = !livre; if (livre) { puxador(true); $(".livre", PN).scrollIntoView({ block: "nearest", behavior: calmo.matches ? "instant" : "smooth" }); } }
-  else if (d.pronto) { const { nome, ...p } = T.PRONTOS[d.pronto]; poe({ costura: "", degrade: "", ...p }); desenha(); }
+  else if (d.pronto) { const { nome, ...p } = T.PRONTOS[d.pronto]; poe({ costura: "", degrade: "", iguais: false, ...p }); desenha(); }
   else if ("tipo" in d) { poe({ degrade: d.tipo ? ultimo : "" }); desenha(); $(`[data-tipo="${d.tipo}"]`, PN).focus({ preventScroll: true }); }
+  else if ("igual" in d) { poe({ iguais: !!d.igual }); desenha(); $(`[data-igual="${d.igual}"]`, PN).focus({ preventScroll: true }); }
   else if (d.grau) { ultimo = d.grau; poe({ degrade: d.grau }); $$("[data-grau]", PN).forEach((x) => x.setAttribute("aria-pressed", x === b)); }
   else if (d.parte) { parte = d.parte; desenha(); mostra(); b.scrollIntoView({ block: "nearest", inline: "center", behavior: calmo.matches ? "instant" : "smooth" }); }
   else if (d.qual) { grupo = d.qual; $$("[data-qual]", PN).forEach((x) => x.setAttribute("aria-pressed", x === b)); const c = cor(); $$("[data-tom]", PN).forEach((x) => x.setAttribute("aria-pressed", x.dataset.tom === c)); puxador(true); }

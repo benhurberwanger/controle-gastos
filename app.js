@@ -67,7 +67,7 @@ function lista() {
 // ---------- o mês em colunas: um bloco de cor ligado à moeda ----------
 let pintado = "";
 // Põe na tela as cores escolhidas: carteira, bloco do mês e botões. No lado Gastos os três usam a mesma cor.
-function cores() { const f = CATS.find((c) => c.id === filtro), a = Tema.atual, viva = f ? f.cor : verso ? a.gastos : a.destaque, s = document.body; Tema.couro(s, f ? f.cor : verso ? a.gastos : a.carteira); Tema.sobre(s, "viva", viva, "v"); return viva; }
+function cores() { const f = CATS.find((c) => c.id === filtro), a = Tema.atual, viva = f ? f.cor : verso && !a.iguais ? a.gastos : a.destaque, s = document.body; $("#carteira").classList.toggle("tinge", viva !== a.destaque); Tema.couro(s, a.carteira); /* a carteira só muda na opção Carteira */ Tema.sobre(s, "viva", viva, "v"); return viva; }
 function bloco() {
   const el = $("#mes"), n = PTS.length, f = CATS.find((c) => c.id === filtro), cor = cores();
   if (el.dataset.n !== String(n)) { el.dataset.n = n; el.innerHTML = `<div class="tinta"></div><div class="soma"><button data-lado="0"><small>Entradas de ${mes(MES)}</small><b class="n"></b></button><button data-lado="1"><small>Gastos de ${mes(MES)}</small><b class="n"></b></button></div><div class="cols" id="dial" role="slider" tabindex="0" aria-label="Dia do mês. Use as setas"><div class="fio"><span></span></div>${PTS.map((p, i) => `<i style="--i:${i}"${p.future ? ' class="vem"' : ""}><u></u></i>`).join("")}</div><div class="regua" aria-hidden="true"><span>1</span><span>${Math.round(n / 2)}</span><span>${n}</span></div>`; }
@@ -467,7 +467,7 @@ addEventListener("resize", () => { linha(); pilula(); costura(); if (tela === "g
 // O painel Personalizar usa isto para mudar a tela que já está aberta, sem montar tudo de novo.
 let refaz;
 window.Telas = { avisa, vira, vai: (t) => { if (tela !== t) ir(t); }, pinta(g) {
-  const v = cores(), m = $("#mes"); m.style.backgroundColor = v; $(".tinta", m)?.getAnimations().forEach((q) => q.cancel()); pintado = v;
+  const v = cores(), m = $("#mes"); m.style.backgroundColor = v; const t = $(".tinta", m); if (t) { t.getAnimations().forEach((q) => q.cancel()); t.style.cssText = ""; } pintado = v; // sem isto a cor velha ficava presa por cima
   if (g) { GG.L.forEach((x) => { if (g === "todos" || x.id === g) x.cor = Tema.grupo(x.id); }); if (tela === "gastos") encaixa(true); }
   Investir.pinte(); clearTimeout(refaz); refaz = setTimeout(() => { document.body.classList.add("quieta"); gastos(); lista(); envelhece(); }, 420);
 } };
